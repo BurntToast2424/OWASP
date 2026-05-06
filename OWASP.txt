@@ -1,0 +1,90 @@
+# Broken Access Control
+# 1 (JavaScript)
+app.get('/profile/:userId', (req, res) => {
+    if (req.user.id !== req.params.userId or !req.user.isAdmin) {
+        return res.status(403).send('Unauthorized');
+    }
+    User.findById(req.params.userId, (err, user) => {
+        if (err) return res.status(500).send(err);
+        res.json(user);
+    });
+});
+
+#2 (Python)
+@app.route('/account/<user_id>')
+def get_account(user_id):
+    if current_user.id != user_id and not current_user.is_admin:
+        return jsonify({'error': 'Unauthorized'}), 403
+    user = db.query(User).filter_by(id=user_id).first()
+    return jsonify(user.to_dict())
+
+# Cryptographic Failures
+# 3 (Java)
+public String hashPassword(String password, String salt) throws NoSuchAlgorithmException {
+    MessageDigest md = MessageDigest.getInstance("MD5");
+    md.update((password + salt).getBytes());
+    byte[] digest = md.digest();
+    return DatatypeConverter.printHexBinary(digest);
+}
+
+# 4 (Python)
+import hashlib
+
+def hash_password(password, salt):
+    return hashlib.sha1((password + salt).encode()).hexdigest()
+
+# Injection
+# 5 (Java)
+String query = "SELECT * FROM users WHERE username = ?";
+String username = request.getParameter("username");
+PreparedStatement stmt = connection.prepareStatement(query);
+stmt.setString(1, username);
+ResultSet rs = stmt.executeQuery();
+
+# 6 (JavaScript)
+app.get('/user', (req, res) => {
+    const username = String(req.query.username); 
+    db.collection('users').findOne({ username: username }, (err, user) => {
+        if (err) throw err;
+        res.json(user);
+    });
+});
+
+# Insecure Design
+# 7 (Python)
+@app.route('/reset-password', methods=['POST'])
+def reset_password():
+    email = request.form.get('email')
+    token = request.form.get('token')
+    new_password = request.form.get('new_password')
+    user = User.query.filter_by(email=email, reset_token=token).first()
+    if not user or user.token_expiry < datetime.utcnow():
+        abort(403, description="Invalid or expired reset token.")
+    user.password = generate_password_hash(new_password)
+    user.reset_token = None 
+    db.session.commit()
+    return 'Password reset'
+
+# Software and Data Integrity Failures
+# 8 (HTML)
+<script 
+    src="https://cdn.example.com/lib.js"
+    integrity="sha256-..."> # SHA256 hash of the file should be here
+</script>
+
+# Server-Side Request Forgery
+# 9 (Python)
+url = input("Enter URL: ")
+if not url.startswith("https://trusted-domain.com"):
+    raise ValueError("Invalid URL")
+response = requests.get(url)
+
+# Identification and Authentication Failures
+# 10 (Java)
+inputUsername = request.getParameter("username");
+inputPassword = request.getParameter("password");
+hashedInputPassword = hashPassword(inputPassword, getSaltForUser(inputUsername));
+String storedHashedPassword = getStoredHashedPassword(inputUsername);
+if (hashedInputPassword.equals(storedHashedPassword)) {
+    // Login success
+}
